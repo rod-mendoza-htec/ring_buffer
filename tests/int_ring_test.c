@@ -9,11 +9,11 @@ void setUp(void){
 }
 void tearDown(void){}
 
-void test_1(void){
+void test_initial_buffer(void){
     TEST_ASSERT_TRUE(int_ring_is_empty(&ring));
 }
 
-void test_2(void){
+void test_push_pop(void){
     int valor;
 
     int_ring_push(&ring, 1);
@@ -24,7 +24,7 @@ void test_2(void){
     TEST_ASSERT_TRUE(int_ring_is_empty(&ring));
 }
 
-void test_3(void){
+void test_FIFO_ordering(void){
     int valor;
 
     int_ring_push(&ring, 1);
@@ -40,7 +40,7 @@ void test_3(void){
     TEST_ASSERT_TRUE(int_ring_is_empty(&ring));
 }
 
-void test_4(void){
+void test_is_buffer_full(void){
     int_ring_push(&ring, 1);
     int_ring_push(&ring, 1);
     int_ring_push(&ring, 1);
@@ -52,7 +52,7 @@ void test_4(void){
     TEST_ASSERT_TRUE(int_ring_is_full(&ring));
 }
 
-void test_5(void){
+void test_full_reject(void){
     int_ring_push(&ring, 1);
     int_ring_push(&ring, 1);
     int_ring_push(&ring, 1);
@@ -65,14 +65,14 @@ void test_5(void){
     TEST_ASSERT_FALSE(int_ring_push(&ring, 1));   
 }
 
-void test_6(void){
+void test_empty_reject(void){
     int x;
     TEST_ASSERT_TRUE(int_ring_is_empty(&ring));
     TEST_ASSERT_FALSE(int_ring_peek(&ring, &x));
     TEST_ASSERT_FALSE(int_ring_pop(&ring, &x));
 }
 
-void test_7(void){
+void test_wrap_around(void){
     int x;
     for(unsigned int i = 0U; i < 2*INT_RING_CAPACITY; i++){
         
@@ -81,7 +81,7 @@ void test_7(void){
     }
 }
 
-void test_8(void){
+void test_reuse_empty_buffer(void){
     int x;
     int_ring_push(&ring, 1);
     int_ring_push(&ring, 1);
@@ -104,14 +104,14 @@ void test_8(void){
 
 int main(void){
     UNITY_BEGIN();
-    RUN_TEST(test_1);
-    RUN_TEST(test_2);
-    RUN_TEST(test_3);
-    RUN_TEST(test_4);
-    RUN_TEST(test_5);
-    RUN_TEST(test_6);
-    RUN_TEST(test_7);
-    RUN_TEST(test_8);
+    RUN_TEST(test_initial_buffer);
+    RUN_TEST(test_push_pop);
+    RUN_TEST(test_FIFO_ordering);
+    RUN_TEST(test_is_buffer_full);
+    RUN_TEST(test_full_reject);
+    RUN_TEST(test_empty_reject);
+    RUN_TEST(test_wrap_around);
+    RUN_TEST(test_reuse_empty_buffer);
 
     return UNITY_END();
 }

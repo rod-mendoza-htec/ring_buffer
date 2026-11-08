@@ -16,11 +16,12 @@ void test_initial_buffer(void){
 void test_push_pop(void){
     int valor;
 
-    int_ring_push(&ring, 1);
+    TEST_ASSERT_EQUAL(RING_OK, int_ring_push(&ring, 1));
     TEST_ASSERT_EQUAL(1, int_ring_size(&ring));
     TEST_ASSERT_FALSE(int_ring_is_empty(&ring));
-    TEST_ASSERT_EQUAL(1, int_ring_peek(&ring, &valor));
-    int_ring_pop(&ring, &valor);
+    TEST_ASSERT_EQUAL(RING_OK, int_ring_peek(&ring, &valor));
+    TEST_ASSERT_EQUAL(1, valor);
+    TEST_ASSERT_EQUAL(RING_OK, int_ring_pop(&ring, &valor));
     TEST_ASSERT_TRUE(int_ring_is_empty(&ring));
 }
 
@@ -62,22 +63,22 @@ void test_full_reject(void){
     int_ring_push(&ring, 1);
     int_ring_push(&ring, 1);
     TEST_ASSERT_TRUE(int_ring_is_full(&ring));
-    TEST_ASSERT_FALSE(int_ring_push(&ring, 1));   
+    TEST_ASSERT_EQUAL(RING_ERROR_FULL, int_ring_push(&ring, 1));   
 }
 
 void test_empty_reject(void){
     int x;
     TEST_ASSERT_TRUE(int_ring_is_empty(&ring));
-    TEST_ASSERT_FALSE(int_ring_peek(&ring, &x));
-    TEST_ASSERT_FALSE(int_ring_pop(&ring, &x));
+    TEST_ASSERT_EQUAL(RING_ERROR_EMPTY, int_ring_peek(&ring, &x));
+    TEST_ASSERT_EQUAL(RING_ERROR_EMPTY, int_ring_pop(&ring, &x));
 }
 
 void test_wrap_around(void){
     int x;
     for(unsigned int i = 0U; i < 2*INT_RING_CAPACITY; i++){
         
-        TEST_ASSERT_TRUE(int_ring_push(&ring, 1));
-        TEST_ASSERT_TRUE(int_ring_pop(&ring, &x));
+        TEST_ASSERT_EQUAL(RING_OK, int_ring_push(&ring, 1));
+        TEST_ASSERT_EQUAL(RING_OK, int_ring_pop(&ring, &x));
     }
 }
 
@@ -93,14 +94,17 @@ void test_reuse_empty_buffer(void){
     int_ring_pop(&ring, &x);
 
     TEST_ASSERT_TRUE(int_ring_is_empty(&ring));
-
-    TEST_ASSERT_FALSE(int_ring_pop(&ring, &x));
-    TEST_ASSERT_TRUE(int_ring_push(&ring, 10));
-    TEST_ASSERT_TRUE(int_ring_pop(&ring, &x));
+    
+    TEST_ASSERT_EQUAL(RING_ERROR_EMPTY,int_ring_pop(&ring, &x));
+    TEST_ASSERT_EQUAL(RING_OK, int_ring_push(&ring, 10));
+    TEST_ASSERT_EQUAL(RING_OK, int_ring_pop(&ring, &x));
     TEST_ASSERT_EQUAL(x, 10);
 
 }
 
+void test_null_pointer(void){
+    TEST_ASSERT_EQUAL(RING_ERROR_NULL, int_ring_push(NULL, 5));
+}
 
 int main(void){
     UNITY_BEGIN();
@@ -112,6 +116,7 @@ int main(void){
     RUN_TEST(test_empty_reject);
     RUN_TEST(test_wrap_around);
     RUN_TEST(test_reuse_empty_buffer);
+    RUN_TEST(test_null_pointer);
 
     return UNITY_END();
 }

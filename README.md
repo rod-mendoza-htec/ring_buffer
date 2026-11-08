@@ -1,5 +1,5 @@
-# Day 1 — Fixed-Capacity Integer Ring Buffer
-Implementation of a ring buffer that stores integers in with a fixed capacity.
+# Day 2 — Error Handling, Contracts, and Invariant Checking
+Turn Day 1 container into a defensive library with explicit error results.
 
 ## Compilation
 ```bash
@@ -12,31 +12,38 @@ cmake --build build
 ctest --test-dir build --output-on-failure -V
 ```
 
+## List Tests
+```bash
+ctest --test-dir build --N
+```
+
 ## Index
 - `head`: index of the oldest element in the buffer. This is the element removed when a pop occurs.
 - `tail`: index where a new element (push) will be stored.
 
 ## Invariants
 
-- `size` <= INT_RING_CAPACITY`: there won't be more elements stored than its capacity.
-- `head` < INT_RING_CAPACITY`: read index always points to a valid position
-- `tail` < INT_RING_CAPACITY`: write index always points to a valid position
+- `size` <= INT_RING_CAPACITY: there won't be more elements stored than its capacity.
+- `head` < INT_RING_CAPACITY: read index always points to a valid position
+- `tail` < INT_RING_CAPACITY: write index always points to a valid position
 
 ## Questions
 
-1. **Why are head and tail insufficient by themselves to distinguish a
-full buffer from an empty buffer in this design?**
-- Because when the buffer is either full or empty, `head` and `tail` are the same
-2. **What does each field represent immediately before and after a
-successful pop?**
-* Before: `head`: points to the element to be eliminated. `tail`: points to the next slot to write. `size`: number of elements in the array.
-* fter: `head`: advances to the next oldest element. `tail`: does not change. `size`: decreases by 1
+1. **Which conditions are expected runtime states, and which indicate
+caller or internal programming errors?**
+- Expected runtime states: EMPTY, FULL, OK
+- Internal error: CORRUPT
+- Caller error: NULL
+2. **Why is an output parameter useful for a pop operation that can
+fail?**
+- pop takes out an int value from the ring, and there isn't a value that can represent the failure.
 
-3. **Why is writing to data[INT_RING_CAPACITY] invalid even though the
-address is one position past the array?**
-- Because array indices start at 0 and end at capacity minus 1. INT_RING_CAPACITY is not a valid index.
-4. **Which invariants must be true after every public function returns?**
-- 0 <= head < INT_RING_CAPACITY
-- 0 <= tail < INT_RING_CAPACITY
-5. **What is the time complexity of push, pop, and peek?**
-- The time complexity is O(1). None of these operations sorts the elements in the buffer
+3. **Why must a failure leave both the ring and output value unchanged?**
+- In case the program needs to use the same ring and avoid garbage values in the output.
+4. **When would an assertion be preferable to returning an error code?**
+- Whenever the failure is due to something that should never happen if the code is correct, for example, an internal invariant violation. 
+
+5. **What are the disadvantages of exposing all structure fields in the
+public header?**
+- Like in the corrupt tests, the user is able to corrupt the ring.
+- Whenever the structure changes, the code that uses it will break.

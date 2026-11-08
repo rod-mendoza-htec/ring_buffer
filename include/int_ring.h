@@ -12,10 +12,21 @@ typedef struct {
     size_t size;
 } IntRing;
 
-void int_ring_init(IntRing* ring);
-bool int_ring_push(IntRing* ring, int value);
-bool int_ring_pop(IntRing* ring, int* value);
-bool int_ring_peek(const IntRing* ring, int* value);
+typedef enum {
+    RING_OK = 0,
+    RING_ERROR_NULL,
+    RING_ERROR_EMPTY,
+    RING_ERROR_FULL,
+    RING_ERROR_CORRUPT
+} RingResult;
+
+RingResult int_ring_init(IntRing* ring);
+RingResult int_ring_push(IntRing* ring, int value);
+RingResult int_ring_pop(IntRing* ring, int* value);
+RingResult int_ring_peek(const IntRing* ring, int* value);
+RingResult int_ring_validate(const IntRing* ring);
+const char* ring_result_string(RingResult result);
+
 bool int_ring_is_empty(const IntRing* ring);
 bool int_ring_is_full(const IntRing* ring);
 size_t int_ring_size(const IntRing* ring);

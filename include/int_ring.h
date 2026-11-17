@@ -12,13 +12,17 @@ typedef struct {
     size_t size;
 } IntRing;
 
+
 typedef enum {
     RING_OK = 0,
     RING_ERROR_NULL,
     RING_ERROR_EMPTY,
     RING_ERROR_FULL,
-    RING_ERROR_CORRUPT
+    RING_ERROR_CORRUPT,
+    RING_ERROR_ALLOCATION,
+    RING_ERROR_TOO_LARGE
 } RingResult;
+
 
 RingResult int_ring_init(IntRing* ring);
 RingResult int_ring_push(IntRing* ring, int value);

@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdlib.h>
+#include <string.h>
 #include "../include/ring_buffer.h"
 
 RingResult ring_buffer_create(RingBuffer* ring, size_t capacity){
@@ -123,4 +124,115 @@ size_t ring_buffer_free_space(const RingBuffer* ring){
     }
     return ring->capacity - ring->used;
 
+}
+
+RingResult ring_buffer_write(RingBuffer* ring, const void* source, size_t count){
+    RingResult result = ring_buffer_validate(ring);
+    if (result != RING_OK){
+        return result;
+    }
+    if (count == 0){
+        return RING_OK;
+    }
+    if (source == NULL){
+        return RING_ERROR_NULL;
+    }
+    if(count > ring_buffer_free_space(ring)){
+        return RING_ERROR_FULL;
+    }
+    const uint8_t* src = source;
+    uint8_t* x = ring->data + ring->tail;
+    size_t s = ring->capacity - ring->tail;
+
+    if (s >= count){
+        memcpy(x, src, count);
+    }else{
+        memcpy(x, src, s);
+        memcpy(ring->data, src+s, count-s);
+    }
+    ring->used = ring->used + count;
+    ring->tail = (ring->tail + count) % ring->capacity;
+
+    return RING_OK;
+}
+RingResult ring_buffer_read(RingBuffer* ring, void* destination, size_t requested, size_t* bytes_read){
+    if (bytes_read == NULL) return RING_ERROR_NULL;
+    *bytes_read = 0;
+    RingResult result = ring_buffer_validate(ring);
+    if (result != RING_OK){
+        return result;
+    }
+    if (destination == NULL && requested > 0){
+        return RING_ERROR_NULL;
+    }
+    if (requested == 0 || ring->used == 0){
+        return RING_OK;
+    }
+
+    uint8_t* dst = destination;
+    size_t read = (requested < ring->used) ? requested : ring->used;
+    size_t s = ring->capacity - ring->head;
+
+    if(s >= read){
+        memcpy(dst, ring->data + ring->head, read);
+    }else{
+        memcpy(dst, ring->data + ring->head, s);
+        memcpy(dst + s, ring->data, read - s);
+    }
+    ring->head = (ring->head + read) % ring->capacity;
+    ring->used = ring->used - read;
+    *bytes_read = read;
+
+    return RING_OK;
+}
+RingResult ring_buffer_peek(const RingBuffer* ring, void* destination, size_t requested, size_t* bytes_read){
+    if (bytes_read == NULL) return RING_ERROR_NULL;
+    *bytes_read = 0;
+    RingResult result = ring_buffer_validate(ring);
+    if (result != RING_OK){
+        return result;
+    }
+    if (destination == NULL && requested > 0){
+        return RING_ERROR_NULL;
+    }
+    if (requested == 0 || ring->used == 0){
+        return RING_OK;
+    }
+
+    uint8_t* dst = destination;
+    size_t read = (requested < ring->used) ? requested : ring->used;
+    size_t s = ring->capacity - ring->head;
+
+    if(s >= read){
+        memcpy(dst, ring->data + ring->head, read);
+    }else{
+        memcpy(dst, ring->data + ring->head, s);
+        memcpy(dst + s, ring->data, read - s);
+    }
+    *bytes_read = read;
+
+    return RING_OK;
+}
+
+RingResult ring_buffer_discard(RingBuffer* ring, size_t count){
+    RingResult result = ring_buffer_validate(ring);
+    if (result != RING_OK){
+        return result;
+    }
+    if (ring->used < count){
+        return RING_ERROR_EMPTY;
+    }
+    
+    ring->head = (ring->head + count) % ring->capacity;
+    ring->used = ring->used - count;
+
+    return RING_OK;
+
+}
+void ring_buffer_clear(RingBuffer* ring){
+    if(ring != NULL){
+        ring->head = 0;
+        ring->tail = 0;
+        ring->used = 0;
+    }
 }

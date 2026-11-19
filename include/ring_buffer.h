@@ -24,4 +24,24 @@ size_t ring_buffer_size(const RingBuffer* ring);
 size_t ring_buffer_capacity(const RingBuffer* ring);
 size_t ring_buffer_free_space(const RingBuffer* ring);
 
+RingResult ring_buffer_write(
+    RingBuffer* ring,
+    const void* source,
+    size_t count
+);
+RingResult ring_buffer_read(
+    RingBuffer* ring,
+    void* destination,
+    size_t requested,
+    size_t* bytes_read
+);
+RingResult ring_buffer_peek(
+    const RingBuffer* ring,
+    void* destination,
+    size_t requested,
+    size_t* bytes_read
+);
+
+RingResult ring_buffer_discard(RingBuffer* ring, size_t count);
+void ring_buffer_clear(RingBuffer* ring);
 #endif

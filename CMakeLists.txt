@@ -42,3 +42,8 @@ add_executable(ring_buffer_test tests/ring_buffer_test.c)
 target_link_libraries(ring_buffer_test PRIVATE ring_buffer unity)
 target_compile_options(ring_buffer_test PRIVATE -Wall -Wextra -Wpedantic)
 add_test(NAME ring_buffer_test COMMAND ring_buffer_test)
+
+add_executable(regression_test tests/regression_test.c)
+target_link_libraries(regression_test PRIVATE ring_buffer unity)
+target_compile_options(regression_test PRIVATE -Wall -Wextra -Wpedantic)
+add_test(NAME regression_test COMMAND regression_test)

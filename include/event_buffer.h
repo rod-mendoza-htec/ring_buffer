@@ -30,12 +30,29 @@ severity        10      1
 payload_size    11      4
 */
 
+typedef enum {
+    EVENT_REJECT_NEW = 0,
+    EVENT_DROP_OLDEST
+} EventOverflowPolicy;
+
+typedef struct {
+    uint64_t events_written;
+    uint64_t events_read;
+    uint64_t events_dropped;
+    uint64_t bytes_written;
+    uint64_t bytes_read;
+    size_t high_watermark;
+} EventBufferStats;
+
+
 typedef struct {
     RingBuffer storage;
     size_t event_count;
+    EventOverflowPolicy policy;
+    EventBufferStats stats;
 } EventBuffer;
 
-RingResult event_buffer_create(EventBuffer* buffer, size_t capacity);
+RingResult event_buffer_create(EventBuffer* buffer, size_t capacity, EventOverflowPolicy policy);
 void event_buffer_destroy(EventBuffer* buffer);
 RingResult event_buffer_validate(const EventBuffer* buffer);
 
@@ -61,4 +78,7 @@ size_t payload_capacity
 );
 
 size_t event_buffer_count(const EventBuffer* buffer);
+
+const EventBufferStats* event_buffer_stats(const EventBuffer* buffer);
+RingResult event_buffer_reset_stats(EventBuffer* buffer);
 #endif

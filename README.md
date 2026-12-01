@@ -1,5 +1,10 @@
-# Day 6 — Variable-Sized Event Records
-Build an event recorder on top of the byte ring. Each event contains a fixed-size header followed by a variable-size binary payload. Headers and payloads may wrap around the physical end of the buffer.
+# Day 7 — Overflow Policies and Runtime Statistics
+Add policy-controlled behavior for a full event buffer. The recorder
+must either reject a new event or discard complete old events until the
+new one fits. It must also report operational statistics without
+compromising its invariants.
+Policy determines behavior; the underlying byte ring remains the
+mechanism.
 
 ## Compilation
 ```bash
@@ -14,6 +19,8 @@ ctest --test-dir build-sanitize --output-on-failure
 ## EventBuffer
 - `RingBuffer storage`: Buffer that contains events header and payload.
 - `size_t event_count`: Amount of events stored in the buffer.
+- `EventOverflowPolicy policy`: Policy that determines behavior.
+- `EventBufferStats stats`: Operational statistics.
 
 ## EventHeader
 
@@ -39,6 +46,11 @@ The header size is set to 15 bytes. All fields are encoded using little-endian.
 - EVENT_WARNING
 - EVENT_ERROR
 
+## OverFlow Policies
+
+- EVENT_REJECT_NEW 
+- EVENT_DROP_OLDEST
+
 ## Index
 - `head`: index of the oldest element in the buffer. This is the element removed when a pop occurs.
 - `tail`: index where a new element (push) will be stored.
@@ -51,14 +63,13 @@ The header size is set to 15 bytes. All fields are encoded using little-endian.
 
 ## Questions
 
-1. **Why is copying sizeof(EventHeader) bytes not a portable serialization format?**
-- Because the result of sizeof(EventHeader) may differ depending on the compiler or platform that is being used.
-2. **How do you prevent a partially written event from becoming visible?**
-- Validate that the buffer has enough space for the header and payload. If it doesn't, do not write anything into the buffer.
-3. **Why does pop leave an event queued when the destination is too small?**
-- Whenever a pop occurs, the header is checked before removing any data. If the destination is too small, it returns an error and does not modify the ring.
-4. **What validation is required before trusting payload_size from stored bytes?**
-- Check that the header is complete and all fields are valid. There should also be enough space for the header, at least 15 bytes.
-
-5. **What is the difference between structure alignment and serialized alignment?**
-- Structure alignment is controlled by the compiler and how it manages memory, while serialized alignment is defined by the selected encoding, the offsets, and the endianness.
+1. **When is dropping old data preferable to rejecting new data?**
+- Dropping data is preferable when new data matters more than retaining every event, such as in real-time audio buffers.
+2. **Why must an oversized incoming event be rejected before any old event is removed?**
+- An oversized event that exceeds the buffer's total capacity cannot fit even after old events are removed, so dropping them would lose data without helping the new event.
+3. **Why are internal drops not counted as caller reads?**
+- Internal drops are automatic removals, not events returned to the caller. Keeping them separate distinguishes caller reads from policy drops.
+4. **How can statistics updates become inconsistent if an operation fails halfway?**
+- If the storage is modified but a later step fails before updating the statistics, the reported counters no longer match the buffer's actual state.
+5. **What overflow behavior did you choose for counters, and why?**
+- The counters saturate at their maximum value to prevent wraparound, which could make larger totals appear small or zero.

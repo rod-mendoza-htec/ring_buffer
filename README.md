@@ -1,10 +1,9 @@
-# Day 7 — Overflow Policies and Runtime Statistics
-Add policy-controlled behavior for a full event buffer. The recorder
-must either reject a new event or discard complete old events until the
-new one fits. It must also report operational statistics without
-compromising its invariants.
-Policy determines behavior; the underlying byte ring remains the
-mechanism.
+# Day 8 — Persistence and Untrusted-Data Validation
+
+Save the event buffer to a binary file and restore it later. The loader
+validates every file as untrusted input and leaves the destination unchanged
+if loading fails. Events are saved in logical FIFO order, independent of the
+ring's physical layout.
 
 ## Compilation
 ```bash
@@ -16,6 +15,17 @@ cmake --build build-sanitize
 ```bash
 ctest --test-dir build-sanitize --output-on-failure
 ```
+
+## File Format
+
+Version 1 stores a fixed magic value, the format version, overflow policy,
+buffer capacity, event count, FIFO-ordered encoded events, and a checksum.
+Integer fields use little-endian encoding. The loader limits buffer capacity
+to 64 MiB.
+
+See [docs/file-format.md](docs/file-format.md) for the complete layout,
+checksum details, and design rationale.
+
 ## EventBuffer
 - `RingBuffer storage`: Buffer that contains events header and payload.
 - `size_t event_count`: Amount of events stored in the buffer.
@@ -46,7 +56,7 @@ The header size is set to 15 bytes. All fields are encoded using little-endian.
 - EVENT_WARNING
 - EVENT_ERROR
 
-## OverFlow Policies
+## Overflow Policies
 
 - EVENT_REJECT_NEW 
 - EVENT_DROP_OLDEST
@@ -63,13 +73,13 @@ The header size is set to 15 bytes. All fields are encoded using little-endian.
 
 ## Questions
 
-1. **When is dropping old data preferable to rejecting new data?**
-- Dropping data is preferable when new data matters more than retaining every event, such as in real-time audio buffers.
-2. **Why must an oversized incoming event be rejected before any old event is removed?**
-- An oversized event that exceeds the buffer's total capacity cannot fit even after old events are removed, so dropping them would lose data without helping the new event.
-3. **Why are internal drops not counted as caller reads?**
-- Internal drops are automatic removals, not events returned to the caller. Keeping them separate distinguishes caller reads from policy drops.
-4. **How can statistics updates become inconsistent if an operation fails halfway?**
-- If the storage is modified but a later step fails before updating the statistics, the reported counters no longer match the buffer's actual state.
-5. **What overflow behavior did you choose for counters, and why?**
-- The counters saturate at their maximum value to prevent wraparound, which could make larger totals appear small or zero.
+1. **Why save logical FIFO order instead of raw backing-storage bytes?**
+- The buffer allows wraparound. Saving logical FIFO preserves the sequence of events, even if the physical disposition changes.
+2. **Why must arithmetic be validated before allocation?**
+- Any malicious size can produce an overflow, causing an undersized allocation and out-of-bounds writes.
+3. **Why should loading use temporary state rather than modifying the destination incrementally?**
+- An error may occur at any time, only when all the data is validated is safe to modify the destination. This prevents writing partial data due to an error.
+4. **What corruption can the checksum detect, and what security properties does it not provide?**
+- Checksum can detect accidental changes to the covered data. It does not encrypt or authenticate the file. An attacker can alter the data.
+5. **How could a future format version remain backward compatible?**
+- Including a format version and keep readers for older versions, so newer software can still load old files.

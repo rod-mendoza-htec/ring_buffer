@@ -1,85 +1,66 @@
-# Day 8 — Persistence and Untrusted-Data Validation
+# Day 9 — C++ RAII Wrapper and Ownership
 
-Save the event buffer to a binary file and restore it later. The loader
-validates every file as untrusted input and leaves the destination unchanged
-if loading fails. Events are saved in logical FIFO order, independent of the
-ring's physical layout.
+Provide a C++17 interface over the existing C17 event-buffer library. The C
+implementation remains the source of truth for storage and event operations;
+the wrapper does not reimplement ring-buffer logic.
 
-## Compilation
+## C++ interface
+
+The public types are in namespace `ring`:
+
+- `Severity` and `Event` represent event metadata and payload.
+- `Error` derives from `std::runtime_error` and retains the originating
+  `RingResult`, available through `result()`.
+- `EventBuffer` owns and manages a C `::EventBuffer`.
+
+The C declarations are included with C linkage. C++ operations translate
+non-success C results into `ring::Error`. `pop()` and `peek()` return
+`std::nullopt` when the buffer is empty; otherwise, they return an event
+including its payload.
+
+## Ownership and moves
+
+`EventBuffer` is non-copyable so two C++ objects cannot accidentally own the
+same C allocation. Move construction and move assignment transfer that
+ownership. Move assignment first releases the destination's existing storage;
+self-move assignment leaves the object unchanged.
+
+After a move, the source is zero-initialized. It is safe to destroy or assign a
+new buffer to it. Its observers report an empty, zero-capacity state; operations
+that require live storage report an error.
+
+The wrapper exposes event values and payload vectors, not pointers to the
+buffer's internal backing storage. Persistence is provided through the
+existing C save/load functions.
+
+## Build with sanitizers
+
+Configure with Clang to enable AddressSanitizer, UndefinedBehaviorSanitizer,
+and LeakSanitizer where supported:
+
 ```bash
 cmake -S . -B build-sanitize -DCMAKE_BUILD_TYPE=Debug -DRING_ENABLE_SANITIZERS=ON
 cmake --build build-sanitize
-```
-
-## Tests
-```bash
 ctest --test-dir build-sanitize --output-on-failure
 ```
 
-## File Format
+## Tests
 
-Version 1 stores a fixed magic value, the format version, overflow policy,
-buffer capacity, event count, FIFO-ordered encoded events, and a checksum.
-Integer fields use little-endian encoding. The loader limits buffer capacity
-to 64 MiB.
-
-See [docs/file-format.md](docs/file-format.md) for the complete layout,
-checksum details, and design rationale.
-
-## EventBuffer
-- `RingBuffer storage`: Buffer that contains events header and payload.
-- `size_t event_count`: Amount of events stored in the buffer.
-- `EventOverflowPolicy policy`: Policy that determines behavior.
-- `EventBufferStats stats`: Operational statistics.
-
-## EventHeader
-
-- `uint64_t timestamp`
-- `uint16_t type`
-- `EventSeverity severity`
-- `uint32_t payload_size`
-
-## Header Encoding
-The header size is set to 15 bytes. All fields are encoded using little-endian.
-
-| Field | Offset (Bytes) | Size (Bytes) |
-| :--- | :---: | ---: |
-| `timestamp` | 0 | 8 |
-| `type` | 8 | 2 |
-| `severity` | 10 | 1 |
-| `payload_size` | 11 | 4 |
-
-## Severity
-
-- EVENT_DEBUG
-- EVENT_INFO
-- EVENT_WARNING
-- EVENT_ERROR
-
-## Overflow Policies
-
-- EVENT_REJECT_NEW 
-- EVENT_DROP_OLDEST
-
-## Index
-- `head`: index of the oldest element in the buffer. This is the element removed when a pop occurs.
-- `tail`: index where a new element (push) will be stored.
-
-## Invariants
-
-- `used <= ring->capacity`; there won't be more elements stored than its capacity.
-- `head < ring->capacity`: read index always points to a valid position.
-- `tail < ring->capacity`: write index always points to a valid position.
+CTest runs both the existing C tests, which use Unity, and the C++ wrapper
+tests, which use GoogleTest v1.14.0. The C++ tests cover construction,
+non-copyability, move operations, moved-from destruction, empty and binary
+payloads, error translation, persistence, and nested lifetimes under
+sanitizers.
 
 ## Questions
 
-1. **Why save logical FIFO order instead of raw backing-storage bytes?**
-- The buffer allows wraparound. Saving logical FIFO preserves the sequence of events, even if the physical disposition changes.
-2. **Why must arithmetic be validated before allocation?**
-- Any malicious size can produce an overflow, causing an undersized allocation and out-of-bounds writes.
-3. **Why should loading use temporary state rather than modifying the destination incrementally?**
-- An error may occur at any time, only when all the data is validated is safe to modify the destination. This prevents writing partial data due to an error.
-4. **What corruption can the checksum detect, and what security properties does it not provide?**
-- Checksum can detect accidental changes to the covered data. It does not encrypt or authenticate the file. An attacker can alter the data.
-5. **How could a future format version remain backward compatible?**
-- Including a format version and keep readers for older versions, so newer software can still load old files.
+1. **Which C++ language feature guarantees cleanup during an early return or exception?**
+- RAII; resources are bound to the lifetime of objects. The destructor executes automatically when an object leaves its scope, including during exception handling.
+2. **Why is copying deleted while moving is supported?**
+- Ownership must be transferred to a single object. A shallow copy can create multiple owners of the same memory.
+3. **What state does the moved-from object have?**
+- It is in an empty state, so it can be safely destroyed or assigned a new value. Its capacity, size, and event count are reset to zero.
+4. **Why does move assignment need to release the destination's old resource first?**
+- It frees the destination's existing memory before replacing its resource, avoiding a memory leak.
+5. **When is a C error-code API preferable to a C++ exception-based wrapper?**
+- When interoperating with C code or maintaining a stable C interface. A C++ wrapper can provide exceptions to C++ consumers.

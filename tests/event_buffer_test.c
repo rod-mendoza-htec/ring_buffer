@@ -6,7 +6,7 @@
 
 EventBuffer buffer;
 EventBuffer buffer_drop;
-static const size_t small_payload_capacity = 5;
+static const uint32_t small_payload_capacity = 5;
 static const uint8_t payload[] = {0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09};
 static const uint8_t big_payload[] = {0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E, 0x1F};
 
@@ -268,16 +268,16 @@ void test_multiple_type_severity(void){
 }
 
 
-static RingResult inject_raw_event(EventBuffer* buffer, const uint8_t* bytes, size_t size){
-    RingResult result = ring_buffer_write(&buffer->storage, bytes, size);
+static RingResult inject_raw_event(EventBuffer* event_buffer, const uint8_t* bytes, size_t size){
+    RingResult result = ring_buffer_write(&event_buffer->storage, bytes, size);
     if (result != RING_OK) {
         return result;
     }
 
     if (size > 0) {
-        buffer->event_count++;
+        event_buffer->event_count++;
     }
-    buffer->stats.high_watermark = ring_buffer_size(&buffer->storage);
+    event_buffer->stats.high_watermark = ring_buffer_size(&event_buffer->storage);
     return RING_OK;
 }
 

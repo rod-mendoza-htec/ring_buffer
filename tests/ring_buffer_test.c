@@ -48,7 +48,7 @@ void test_byte_values(void){
         uint8_t pop;
 
         while(in <= 0xFF){
-            while(in <= 0xFF && ring_buffer_push_byte(&test, in) == RING_OK){
+            while(in <= 0xFF && ring_buffer_push_byte(&test, (uint8_t)in) == RING_OK){
                 in++;
             }
 

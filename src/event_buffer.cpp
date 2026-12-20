@@ -179,6 +179,12 @@ namespace ring {
     std::size_t EventBuffer::capacity() const noexcept{
         return ring_buffer_capacity(&buffer_.storage);
     }
+    std::size_t EventBuffer::used_bytes() const noexcept{
+        return ring_buffer_size(&buffer_.storage);
+    }
+    EventOverflowPolicy EventBuffer::policy() const noexcept{
+        return buffer_.policy;
+    }
     bool EventBuffer::empty() const noexcept{
         return buffer_.storage.used == 0;
     }

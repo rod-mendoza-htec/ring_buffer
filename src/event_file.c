@@ -99,11 +99,11 @@ RingResult event_buffer_save(const EventBuffer* buffer, const char* path){
 
     uint8_t coded[20];
     
-    coded[0] = FILE_VERSION & 0xFF;
-    coded[1] = (FILE_VERSION & 0xFF00)>>8;
-
+    coded[0] = (uint8_t)(FILE_VERSION & 0xFF);
+    coded[1] = (uint8_t)((FILE_VERSION & 0xFF00) >> 8);
+    
     coded[2] = buffer->policy;
-    coded[3] = buffer->policy>>8;
+    coded[3] = (uint8_t)(buffer->policy >> 8);
 
     for(int i=0 ; i < 8; i++){
         coded[4 + i] = (((uint64_t)ring_buffer_capacity(&buffer->storage))>>i*8) & 0xFF;
@@ -242,7 +242,7 @@ RingResult event_buffer_load(EventBuffer* destination, const char* path){
     if (result != RING_OK) {
         goto cleanup;
     }
-    uint16_t version = (uint16_t)version_bytes[0] | ((uint16_t)version_bytes[1] << 8);
+    uint16_t version = (uint16_t)((uint16_t)version_bytes[0] | ((uint16_t)version_bytes[1] << 8));
     if (version != FILE_VERSION) {
         result = RING_ERROR_UNSUPPORTED_VERSION;
         goto cleanup;
@@ -254,7 +254,7 @@ RingResult event_buffer_load(EventBuffer* destination, const char* path){
         goto cleanup;
     }
     uint16_t policy =
-        (uint16_t)policy_bytes[0] | ((uint16_t)policy_bytes[1] << 8);
+        policy = (uint16_t)((uint16_t)policy_bytes[0] | ((uint16_t)policy_bytes[1] << 8));
     if (policy != EVENT_REJECT_NEW && policy != EVENT_DROP_OLDEST) {
         result = RING_ERROR_MALFORMED;
         goto cleanup;

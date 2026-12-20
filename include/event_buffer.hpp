@@ -58,6 +58,8 @@ public:
 
     std::size_t size() const noexcept;
     std::size_t capacity() const noexcept;
+    std::size_t used_bytes() const noexcept;
+    EventOverflowPolicy policy() const noexcept;
     bool empty() const noexcept;
 
     EventBufferStats stats() const noexcept;

@@ -220,7 +220,7 @@ RingResult event_buffer_peek_header( const EventBuffer* buffer, EventHeader* hea
     }
 
     for(size_t i = 0; i < 2; i++){
-        type |= ((uint16_t)data[8 + i]) << (8 * i);
+        type = (uint16_t)(type | (((uint16_t)(uint8_t)data[8 + i]) << (8 * i)));
     }
     severity = (EventSeverity)data[10];
 

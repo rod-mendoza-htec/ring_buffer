@@ -85,7 +85,8 @@ TEST(EventBufferTest, SelfMoveAssignment) {
 
     EXPECT_EQ(origin.capacity(), 128);
 
-    origin = std::move(origin);
+    auto* self = &origin;
+    origin = std::move(*self);
 
     EXPECT_EQ(origin.capacity(), 128);
 
@@ -176,15 +177,22 @@ TEST(EventBufferTest, EmptyAndBinaryPayloads) {
 
 }   
 
-TEST(EventBufferTest, ErrorTranslation) {
+TEST(EventBufferTest, InvalidSeverityIsRejected) {
+    ring::EventBuffer buffer(128, EVENT_REJECT_NEW);
+    const ring::Event event{
+        123,
+        1,
+        static_cast<ring::Severity>(99),
+        {}
+    };
+
     try {
-        ring::EventBuffer invalid(128, static_cast<EventOverflowPolicy>(99));
-        FAIL() << "Se esperaba ring::Error";
+        buffer.push(event);
+        FAIL() << "Expected ring::Error";
     } catch (const ring::Error& error) {
         EXPECT_EQ(error.result(), RING_ERROR_MALFORMED);
-        EXPECT_STREQ(error.what(), "event_buffer_create failed");
+        EXPECT_STREQ(error.what(), "Invalid Severity");
     }
-
 }
 
 TEST(EventBufferTest, WrapperPersistence) {
